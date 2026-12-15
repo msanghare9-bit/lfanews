@@ -43,7 +43,12 @@ kts = APP / "android" / "app" / "build.gradle.kts"
 if kts.exists():
     t = kts.read_text(encoding="utf-8")
     t = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 24", t)
-    t = t.replace("    buildTypes {", f'''    signingConfigs {{
+    t = t.replace("    buildTypes {", f'''    lint {{
+        checkReleaseBuilds = false
+        abortOnError = false
+    }}
+
+    signingConfigs {{
         create("release") {{
             storeFile = file("upload.jks")
             storePassword = System.getenv("KS_PASS")

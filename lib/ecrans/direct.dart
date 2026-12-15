@@ -14,6 +14,7 @@ import '../stats.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'article.dart';
+import 'videos.dart';
 
 class PageDirect extends StatefulWidget {
   const PageDirect({super.key, required this.directId, this.articleId});
@@ -68,6 +69,11 @@ class _PageDirectState extends State<PageDirect> {
               actions: [
                 if (ed != null && ed.estAdmin && d.enCours) ...[
                   IconButton(
+                    tooltip: 'Lien du live YouTube',
+                    icon: const Icon(Icons.live_tv),
+                    onPressed: () => _lienYoutube(context, d),
+                  ),
+                  IconButton(
                     tooltip: 'Supprimer ce direct',
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () => _supprimer(context, d),
@@ -89,6 +95,11 @@ class _PageDirectState extends State<PageDirect> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Text(d.titre, style: titre(26)),
                 ),
+                if (d.youtube.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: LecteurVideo(key: ValueKey(d.youtube), idVideo: d.youtube),
+                  ),
                 if (d.estMatch) _Score(direct: d, modifiable: equipe),
                 if (ed != null)
                   StreamBuilder<Stat>(
@@ -117,6 +128,45 @@ class _PageDirectState extends State<PageDirect> {
         },
       ),
     );
+  }
+
+  Future<void> _lienYoutube(BuildContext context, Direct d) async {
+    final c = TextEditingController(text: d.youtube.isEmpty ? '' : 'https://youtu.be/${d.youtube}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (x) => AlertDialog(
+        title: const Text('Live YouTube'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: c,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(hintText: 'Collez le lien du live'),
+            ),
+            const SizedBox(height: 8),
+            const Text('Laissez vide pour retirer la vidéo.', style: TextStyle(fontSize: 12, color: gris)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(x, false), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(x, true), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final texte = c.text.trim();
+    final id = texte.isEmpty ? '' : idYoutube(texte);
+    if (id == null) {
+      afficher('Ce lien YouTube n’est pas valide.');
+      return;
+    }
+    try {
+      await changerYoutube(d.id, id);
+      afficher(id.isEmpty ? 'Vidéo retirée.' : 'Live YouTube ajouté.');
+    } catch (e) {
+      afficher('Échec : $e');
+    }
   }
 
   Future<void> _supprimerArchive(BuildContext context, Direct d) async {
@@ -433,6 +483,7 @@ class _LancerDirectState extends State<LancerDirect> {
   final _titre = TextEditingController();
   final _a = TextEditingController();
   final _b = TextEditingController();
+  final _yt = TextEditingController();
   bool _match = false;
 
   Future<void> _lancer() async {
@@ -445,8 +496,14 @@ class _LancerDirectState extends State<LancerDirect> {
       afficher('Indiquez les deux équipes.');
       return;
     }
+    final lien = _yt.text.trim();
+    final yt = lien.isEmpty ? '' : idYoutube(lien);
+    if (yt == null) {
+      afficher('Ce lien YouTube n’est pas valide.');
+      return;
+    }
     final id = await lancerDirect(
-        widget.editeur, t, _match ? _a.text.trim() : '', _match ? _b.text.trim() : '');
+        widget.editeur, t, _match ? _a.text.trim() : '', _match ? _b.text.trim() : '', yt);
     if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => PageDirect(directId: id)));
   }
@@ -482,6 +539,14 @@ class _LancerDirectState extends State<LancerDirect> {
             const SizedBox(height: 10),
             TextField(controller: _b, decoration: const InputDecoration(labelText: 'Équipe 2')),
           ],
+          const SizedBox(height: 14),
+          const Text('Live YouTube (facultatif)', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _yt,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(hintText: 'Collez le lien du live YouTube'),
+          ),
           const SizedBox(height: 12),
           const Text(
             'Une notification sera envoyée à tous les lecteurs. Les membres de la rédaction pourront publier des mises à jour jusqu’à ce que vous terminiez le direct.',

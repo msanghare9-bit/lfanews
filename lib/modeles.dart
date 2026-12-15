@@ -116,10 +116,12 @@ class Direct {
     required this.enCours,
     required this.debut,
     this.vues = 0,
+    this.youtube = '',
   });
 
   final String id;
   final String titre;
+  final String youtube;
   final String equipeA;
   final String equipeB;
   final int scoreA;
@@ -144,6 +146,7 @@ class Direct {
       enCours: d['enCours'] == true,
       debut: (d['debut'] is Timestamp) ? (d['debut'] as Timestamp).toDate() : DateTime.now(),
       vues: n('vues'),
+      youtube: (d['youtube'] ?? '').toString(),
     );
   }
 }

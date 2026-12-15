@@ -22,12 +22,13 @@ Stream<List<Direct>> directsEnCours() => directs
     .snapshots()
     .map((q) => q.docs.map(Direct.fromDoc).toList()..sort((a, b) => b.debut.compareTo(a.debut)));
 
-Future<String> lancerDirect(Editeur ed, String titre, String equipeA, String equipeB) async {
+Future<String> lancerDirect(Editeur ed, String titre, String equipeA, String equipeB, [String youtube = '']) async {
   final ref = directs.doc();
   unawaited(ref.set({
     'titre': titre,
     'equipeA': equipeA,
     'equipeB': equipeB,
+    'youtube': youtube,
     'scoreA': 0,
     'scoreB': 0,
     'enCours': true,
@@ -52,6 +53,9 @@ Future<void> publierMessage(Editeur ed, String directId, String texte, Uint8List
         onTimeout: () => directs.doc(directId).collection('messages').doc(),
       );
 }
+
+Future<void> changerYoutube(String directId, String idVideo) =>
+    directs.doc(directId).update({'youtube': idVideo});
 
 void changerScore(String directId, String champ, int delta) {
   unawaited(directs.doc(directId).update({champ: FieldValue.increment(delta)}).catchError((_) {}));

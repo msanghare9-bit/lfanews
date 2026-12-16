@@ -1,0 +1,14 @@
+name: Retrouver l'accès responsable
+
+on:
+  workflow_dispatch:
+
+jobs:
+  acces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install google-auth requests
+      - env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: python3 scripts/acces_admin.py

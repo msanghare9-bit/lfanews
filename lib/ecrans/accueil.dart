@@ -56,8 +56,10 @@ class _AccueilState extends State<Accueil> {
             index: _onglet,
             children: [
               _fil(snap, articles),
-              Recherche(articles: articles),
+              const ListeVideos(),
+              const ListeEmissions(),
               const Cours0(),
+              Recherche(articles: articles),
             ],
           ),
           bottomNavigationBar: NavigationBar(
@@ -69,9 +71,17 @@ class _AccueilState extends State<Accueil> {
               NavigationDestination(
                   icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: vert), label: 'Accueil'),
               NavigationDestination(
-                  icon: Icon(Icons.search), selectedIcon: Icon(Icons.search, color: vert), label: 'Rechercher'),
+                  icon: Icon(Icons.play_circle_outline),
+                  selectedIcon: Icon(Icons.play_circle, color: vert),
+                  label: 'Vidéos'),
+              NavigationDestination(
+                  icon: Icon(Icons.headphones_outlined),
+                  selectedIcon: Icon(Icons.headphones, color: vert),
+                  label: 'Émissions'),
               NavigationDestination(
                   icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book, color: vert), label: 'Cours'),
+              NavigationDestination(
+                  icon: Icon(Icons.search), selectedIcon: Icon(Icons.search, color: vert), label: 'Chercher'),
             ],
           ),
         );
@@ -151,18 +161,6 @@ class _AccueilState extends State<Accueil> {
         titleSpacing: 16,
         title: const TitreAppli(),
         actions: [
-          IconButton(
-            tooltip: 'Vidéos',
-            icon: const Icon(Icons.play_circle_outline, color: Colors.white),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListeVideos())),
-          ),
-          IconButton(
-            tooltip: 'Émissions',
-            icon: const Icon(Icons.headphones_outlined, color: Colors.white),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ListeEmissions())),
-          ),
           IconButton(
             tooltip: 'À propos de LFA News',
             icon: const Icon(Icons.info_outline, color: Colors.white),

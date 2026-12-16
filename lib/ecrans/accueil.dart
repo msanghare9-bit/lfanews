@@ -38,7 +38,7 @@ class _AccueilState extends State<Accueil> {
 
   void _actions(Article a) {
     final ed = Session.instance.editeur.value;
-    if (ed != null && ed.estAdmin) menuActionsArticle(context, ed, a);
+    if (ed != null && (ed.estAdmin || (ed.peutPublier && a.auteurId == ed.uid))) menuActionsArticle(context, ed, a);
   }
 
   void _ouvrir(Article a) =>

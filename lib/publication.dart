@@ -48,7 +48,7 @@ Future<bool> enregistrer({
   List<Uint8List>? photos,
   int anciennes = 0,
 }) async {
-  final col = existant?.collection ?? (ed.estAdmin ? 'articles' : 'propositions');
+  final col = existant?.collection ?? (ed.peutPublier ? 'articles' : 'propositions');
   final ref = existant == null ? _db.collection(col).doc() : _db.collection(col).doc(existant.id);
   final data = Map<String, dynamic>.from(champs);
   if (photos != null) {

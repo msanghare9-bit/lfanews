@@ -67,7 +67,7 @@ class _PageDirectState extends State<PageDirect> {
                 ],
               ),
               actions: [
-                if (ed != null && ed.estAdmin && d.enCours) ...[
+                if (ed != null && ed.peutDirect && (ed.estAdmin || d.auteurId == ed.uid) && d.enCours) ...[
                   IconButton(
                     tooltip: 'Lien du live YouTube',
                     icon: const Icon(Icons.live_tv),

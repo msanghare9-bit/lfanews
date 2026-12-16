@@ -118,7 +118,7 @@ class _ListeVideosState extends State<ListeVideos> {
     return ValueListenableBuilder<Editeur?>(
       valueListenable: Session.instance.editeur,
       builder: (context, ed, _) {
-        final admin = ed?.estAdmin ?? false;
+        final admin = ed?.peutVideo ?? false;
         return Scaffold(
           appBar: AppBar(title: Text('Vidéos', style: titre(22, couleur: Colors.white))),
           floatingActionButton: admin

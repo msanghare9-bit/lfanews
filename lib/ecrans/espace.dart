@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'article.dart';
 import '../professeurs.dart' as prof;
+import '../utilisateurs.dart';
 import 'cours.dart' as ecours;
 import 'direct.dart';
 import 'emission.dart';
@@ -48,18 +49,18 @@ class _ConnexionState extends State<Connexion> {
     });
     try {
       final cred = await FirebaseAuth.instance
-          .signInWithEmailAndPassword(email: _email.text.trim(), password: _mdp.text);
+          .signInWithEmailAndPassword(email: emailDepuisIdentifiant(_email.text), password: _mdp.text);
       final ed = await Session.chargerEditeur(cred.user!.uid);
       if (ed == null) {
+        _erreur = await messageSansAcces(cred.user!.uid);
         await FirebaseAuth.instance.signOut();
-        _erreur = "Ce compte n'a pas accès à la rédaction. Demandez au responsable.";
       } else {
         Session.instance.editeur.value = ed;
       }
     } on FirebaseAuthException catch (e) {
       _erreur = (e.code == 'network-request-failed')
           ? 'Pas de connexion internet.'
-          : 'Adresse e-mail ou mot de passe incorrect.';
+          : 'Nom d’utilisateur ou mot de passe incorrect.';
     } catch (_) {
       _erreur = 'La connexion a échoué. Réessayez.';
     }
@@ -74,7 +75,7 @@ class _ConnexionState extends State<Connexion> {
         padding: const EdgeInsets.all(20),
         children: [
           const Text(
-            "Cet espace est réservé à l'équipe de LFA NEWS. Connectez-vous avec le compte qui vous a été donné.",
+            "Cet espace est réservé à l'équipe de LFA NEWS. Connectez-vous avec votre nom d'utilisateur, ou créez votre compte de rédacteur.",
             style: TextStyle(fontSize: 15, height: 1.5, color: gris),
           ),
           const SizedBox(height: 20),
@@ -82,7 +83,7 @@ class _ConnexionState extends State<Connexion> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Adresse e-mail'),
+            decoration: const InputDecoration(labelText: 'Nom d’utilisateur'),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -99,6 +100,17 @@ class _ConnexionState extends State<Connexion> {
           FilledButton(
             onPressed: _chargement ? null : _connecter,
             child: Text(_chargement ? 'Connexion…' : 'Se connecter'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PageInscription())),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              foregroundColor: vert,
+              side: const BorderSide(color: vert),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('Créer un compte de rédacteur'),
           ),
         ],
       ),
@@ -143,14 +155,43 @@ class _EspaceMembre extends StatelessWidget {
           const SizedBox(height: 4),
           Text('Bonjour ${ed.nom}', style: titre(22)),
           const SizedBox(height: 4),
-          const Text('Rédacteur du club', style: TextStyle(color: gris)),
+          const Text('Rédacteur', style: TextStyle(color: gris)),
           const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => Redaction(editeur: ed))),
             icon: const Icon(Icons.add),
-            label: const Text('Nouvel article'),
+            label: Text(ed.peutPublier ? 'Nouvel article' : 'Proposer un article'),
           ),
+          if (ed.peutDirect) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => LancerDirect(editeur: ed))),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+              icon: const Icon(Icons.sensors),
+              label: const Text('Lancer un direct'),
+            ),
+          ],
+          if (ed.peutEmission) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => NouvelleEmission(editeur: ed))),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2F5E44)),
+              icon: const Icon(Icons.headphones),
+              label: const Text('Programmer une émission'),
+            ),
+          ],
+          if (ed.peutVideo) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditerVideo())),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF187A47)),
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('Ajouter une vidéo'),
+            ),
+          ],
           const SizedBox(height: 26),
           const Text('Mes articles en attente de validation',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -564,9 +605,11 @@ class _EspaceAdminState extends State<_EspaceAdmin> with SingleTickerProviderSta
       padding: const EdgeInsets.symmetric(horizontal: 16),
       children: [
         const SizedBox(height: 16),
+        const GestionUtilisateurs(),
+        const SizedBox(height: 26),
         const Text('Articles à valider', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        const Text('Les articles proposés par les élèves du club apparaissent ici.',
+        const Text('Les articles proposés par les rédacteurs apparaissent ici.',
             style: TextStyle(fontSize: 13, color: gris)),
         const SizedBox(height: 8),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

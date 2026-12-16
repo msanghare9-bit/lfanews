@@ -31,7 +31,10 @@ class Redaction extends StatefulWidget {
 class _RedactionState extends State<Redaction> {
   static const _maxPhotos = 4;
 
-  late String _categorie = widget.existant?.categorie ?? categories[1];
+  late String _categorie = widget.existant?.categorie ??
+      ((widget.editeur.estAdmin || widget.editeur.rubriques.isEmpty)
+          ? categories[1]
+          : widget.editeur.rubriques.first);
   late final _nomAuteur = TextEditingController(text: widget.existant?.auteurNom ?? widget.editeur.nom);
   late final _titre = TextEditingController(text: widget.existant?.titre ?? '');
   late final _texte = TextEditingController(text: widget.existant?.texte ?? '');
@@ -97,7 +100,7 @@ class _RedactionState extends State<Redaction> {
   }
 
   String? _verifier() {
-    if (_nomAuteur.text.trim().isEmpty) return 'Indiquez votre nom : il sera affiché comme signature.';
+    if (_nomAuteur.text.trim().isEmpty) return 'Indiquez le nom de l’auteur : il sera affiché comme signature.';
     if (_titre.text.trim().isEmpty) return 'Ajoutez un titre.';
     if (_video.text.trim().isNotEmpty && idYoutube(_video.text) == null) {
       return 'Lien YouTube non reconnu. Copiez-le depuis le bouton Partager de YouTube.';
@@ -157,7 +160,7 @@ class _RedactionState extends State<Redaction> {
         afficher('Enregistré sur le téléphone. L’envoi se fera dès que la connexion revient.');
       } else if (!nouveau) {
         afficher('Modifications enregistrées.');
-      } else if (_admin) {
+      } else if (widget.editeur.peutPublier) {
         afficher('Article publié.');
       } else {
         afficher('Article envoyé. Il paraîtra après validation.');
@@ -174,7 +177,7 @@ class _RedactionState extends State<Redaction> {
     final nouveau = widget.existant == null;
     final bouton = !nouveau
         ? 'Enregistrer'
-        : (_admin ? 'Publier' : 'Envoyer pour validation');
+        : (widget.editeur.peutPublier ? 'Publier' : 'Envoyer pour validation');
     return Scaffold(
       backgroundColor: vertPale,
       appBar: AppBar(
@@ -187,20 +190,27 @@ class _RedactionState extends State<Redaction> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         children: [
-          _etiquette('Votre nom'),
-          TextField(
-            controller: _nomAuteur,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'Prénom et nom, affichés comme signature de l’article'),
-          ),
+          if (_admin) ...[
+            _etiquette('Signature'),
+            TextField(
+              controller: _nomAuteur,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(hintText: 'Prénom et nom, affichés comme signature de l’article'),
+            ),
+          ] else
+            Text('Signé : ${_nomAuteur.text}', style: const TextStyle(color: gris, fontSize: 14)),
           _espace(),
           _etiquette('Rubrique'),
           DropdownButtonFormField<String>(
             initialValue: _categorie,
             items: [
               for (final c in [
-                ...categories,
-                if (!categories.contains(_categorie)) _categorie,
+                ...((_admin || widget.editeur.rubriques.isEmpty)
+                    ? categories
+                    : categories.where((x) => widget.editeur.rubriques.contains(x))),
+                if (!categories.contains(_categorie) ||
+                    (!_admin && widget.editeur.rubriques.isNotEmpty && !widget.editeur.rubriques.contains(_categorie)))
+                  _categorie,
               ])
                 DropdownMenuItem(value: c, child: Text(c)),
             ],

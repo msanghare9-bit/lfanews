@@ -14,14 +14,39 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/editeurs/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Articles publiés : lisibles par tous, écrits par l'administrateur seul.
+    // Autorisations accordées par le responsable à chaque utilisateur
+    // (champ « droits » de sa fiche) : publier, direct, emission, video.
+    function droit(d) {
+      return estEditeur()
+        && (get(/databases/$(database)/documents/editeurs/$(request.auth.uid)).data.role == 'admin'
+            || d in get(/databases/$(database)/documents/editeurs/$(request.auth.uid)).data.get('droits', []));
+    }
+
+    // Articles publiés : lisibles par tous. L'administrateur écrit tout ;
+    // un utilisateur autorisé à publier gère ses propres articles ; celui
+    // qui peut lancer des directs range le sien en article en le terminant.
     match /articles/{id} {
       allow read: if true;
-      allow write: if estAdmin();
+      allow create: if estAdmin()
+        || (droit('publier') && request.resource.data.auteurId == request.auth.uid)
+        || (droit('direct') && request.resource.data.auteurId == request.auth.uid
+            && request.resource.data.get('directId', '') != '');
+      allow update, delete: if estAdmin()
+        || ((droit('publier') || droit('direct')) && resource.data.auteurId == request.auth.uid);
       match /photos/{p} {
         allow read: if true;
-        allow write: if estAdmin();
+        allow write: if estAdmin() || droit('publier');
       }
+    }
+
+    // Demandes d'inscription des rédacteurs, en attente d'acceptation.
+    match /inscriptions/{uid} {
+      allow create: if connecte() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'prenom', 'nom', 'rubriques', 'date'])
+        && request.resource.data.rubriques is list;
+      allow get: if connecte() && (request.auth.uid == uid || estAdmin());
+      allow list: if estAdmin();
+      allow delete: if estAdmin();
     }
 
     // Articles des élèves en attente de validation.
@@ -96,8 +121,10 @@ service cloud.firestore {
     // les membres de la rédaction publient des mises à jour et changent le score.
     match /directs/{id} {
       allow read: if true;
-      allow create, delete: if estAdmin();
+      allow create: if estAdmin() || (droit('direct') && request.resource.data.auteurId == request.auth.uid);
+      allow delete: if estAdmin() || (droit('direct') && resource.data.auteurId == request.auth.uid);
       allow update: if estAdmin()
+        || (droit('direct') && resource.data.auteurId == request.auth.uid)
         || (estEditeur() && resource.data.enCours == true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scoreA', 'scoreB']));
       match /messages/{m} {
@@ -116,19 +143,19 @@ service cloud.firestore {
     // Émissions audio préenregistrées : lisibles par tous, publiées par l'administrateur.
     match /emissions/{id} {
       allow read: if true;
-      allow create, delete: if estAdmin();
-      allow update: if estAdmin()
+      allow create, delete: if estAdmin() || droit('emission');
+      allow update: if estAdmin() || droit('emission')
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
       match /morceaux/{m} {
         allow read: if true;
-        allow write: if estAdmin();
+        allow write: if estAdmin() || droit('emission');
       }
     }
 
     // Vidéos YouTube présentées dans l'application.
     match /videos/{id} {
       allow read: if true;
-      allow write: if estAdmin();
+      allow write: if estAdmin() || droit('video');
     }
 
     match /equipe/{m} {

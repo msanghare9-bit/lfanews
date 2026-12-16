@@ -3,7 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 class Editeur {
-  const Editeur(this.uid, this.nom, this.role, {this.niveaux = const [], this.matieres = const []});
+  const Editeur(this.uid, this.nom, this.role,
+      {this.niveaux = const [], this.matieres = const [], this.rubriques = const [], this.droits = const [], this.username = ''});
   final String uid;
   final String nom;
   final String role;
@@ -11,7 +12,16 @@ class Editeur {
   /// Vides pour l'administrateur, qui n'a pas cette limite.
   final List<String> niveaux;
   final List<String> matieres;
+  /// Rubriques où le rédacteur peut écrire (vide = toutes).
+  final List<String> rubriques;
+  /// Autorisations données par le responsable : publier, direct, emission, video.
+  final List<String> droits;
+  final String username;
   bool get estAdmin => role == 'admin';
+  bool get peutPublier => estAdmin || droits.contains('publier');
+  bool get peutDirect => estAdmin || droits.contains('direct');
+  bool get peutEmission => estAdmin || droits.contains('emission');
+  bool get peutVideo => estAdmin || droits.contains('video');
   bool get peutCours => role == 'admin' || role == 'professeur';
 }
 
@@ -58,6 +68,9 @@ class Session {
         (m['role'] ?? 'eleve').toString(),
         niveaux: lst('niveaux'),
         matieres: lst('matieres'),
+        rubriques: lst('rubriques'),
+        droits: lst('droits'),
+        username: (m['username'] ?? '').toString(),
       );
     } catch (_) {
       return null;

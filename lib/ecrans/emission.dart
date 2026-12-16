@@ -93,7 +93,7 @@ class ListeEmissions extends StatelessWidget {
     return ValueListenableBuilder<Editeur?>(
       valueListenable: Session.instance.editeur,
       builder: (context, ed, _) {
-        final admin = ed?.estAdmin ?? false;
+        final admin = ed?.peutEmission ?? false;
         return Scaffold(
           appBar: AppBar(title: Text('Émissions', style: titre(22, couleur: Colors.white))),
           floatingActionButton: admin
@@ -241,7 +241,7 @@ class _PageEmissionState extends State<PageEmission> {
           final now = DateTime.now();
           final avant = now.isBefore(e.debut);
           final pendant = !avant && now.isBefore(e.fin);
-          final admin = ed?.estAdmin ?? false;
+          final admin = ed?.peutEmission ?? false;
           return Scaffold(
             appBar: AppBar(title: const Text('Émission', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
             body: ListView(

@@ -1,0 +1,26 @@
+name: Publier les règles de sécurité
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - '.github/workflows/regles.yml'
+  workflow_dispatch:
+
+jobs:
+  regles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Déployer firestore.rules
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          echo "$FIREBASE_SA" > /tmp/sa.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/sa.json
+          PROJ=$(python3 -c "import json;print(json.load(open('/tmp/sa.json'))['project_id'])")
+          cat > firebase.json <<JSON
+          {"firestore":{"rules":"firestore.rules"}}
+          JSON
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project "$PROJ" --non-interactive 2>&1 | tee /tmp/regles.txt

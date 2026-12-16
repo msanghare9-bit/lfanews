@@ -2,6 +2,10 @@ name: Retrouver l'accès responsable
 
 on:
   workflow_dispatch:
+    inputs:
+      mdp:
+        description: Nouveau mot de passe temporaire
+        required: true
 
 jobs:
   acces:
@@ -11,4 +15,5 @@ jobs:
       - run: pip install google-auth requests
       - env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          NOUVEAU_MDP: ${{ inputs.mdp }}
         run: python3 scripts/acces_admin.py

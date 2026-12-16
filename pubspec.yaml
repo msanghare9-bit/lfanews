@@ -1,7 +1,7 @@
 name: lfanews
 description: Actualités du Lycée Franco-Arabe de Kébémer
 publish_to: 'none'
-version: 1.10.0+1
+version: 1.11.0+1
 
 environment:
   sdk: ^3.5.0
@@ -25,6 +25,8 @@ dependencies:
   youtube_player_iframe: any
   syncfusion_flutter_pdfviewer: any
   package_info_plus: any
+  path_provider: any
+  open_filex: any
 
 flutter:
   uses-material-design: true

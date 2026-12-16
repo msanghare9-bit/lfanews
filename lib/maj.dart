@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -71,6 +74,45 @@ class BandeauMiseAJour extends StatefulWidget {
 
 class _BandeauMiseAJourState extends State<BandeauMiseAJour> {
   late final Future<InfoMiseAJour?> _info = verifierMiseAJour();
+  double? _progression;
+  String? _erreur;
+
+  /// Télécharge l'APK dans l'application, puis ouvre l'installation d'Android.
+  /// En cas de problème, le lien s'ouvre dans le navigateur.
+  Future<void> _installer(InfoMiseAJour info) async {
+    setState(() {
+      _progression = 0;
+      _erreur = null;
+    });
+    try {
+      final dossier = await getTemporaryDirectory();
+      final fichier = File('${dossier.path}/LFANEWS-${info.version}.apk');
+      final client = http.Client();
+      final rep = await client.send(http.Request('GET', Uri.parse(info.lien)));
+      if (rep.statusCode != 200) throw 'http ${rep.statusCode}';
+      final total = rep.contentLength ?? 0;
+      var recu = 0;
+      final sortie = fichier.openWrite();
+      await for (final bloc in rep.stream) {
+        sortie.add(bloc);
+        recu += bloc.length;
+        if (total > 0 && mounted) setState(() => _progression = recu / total);
+      }
+      await sortie.close();
+      client.close();
+      if (mounted) setState(() => _progression = null);
+      final r = await OpenFilex.open(fichier.path, type: 'application/vnd.android.package-archive');
+      if (r.type != ResultType.done) throw r.message;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _progression = null;
+          _erreur = 'Le téléchargement a échoué. Ouverture dans le navigateur…';
+        });
+      }
+      await launchUrl(Uri.parse(info.lien), mode: LaunchMode.externalApplication);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,21 +135,29 @@ class _BandeauMiseAJourState extends State<BandeauMiseAJour> {
                   children: [
                     Text('Nouvelle version disponible (${info.version})',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                    const Text('Téléchargez-la, puis installez-la par-dessus.',
-                        style: TextStyle(color: Color(0xFFD6EDDD), fontSize: 12)),
+                    if (_progression != null) ...[
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(
+                        value: _progression == 0 ? null : _progression,
+                        color: Colors.white,
+                        backgroundColor: const Color(0x55FFFFFF),
+                      ),
+                    ] else
+                      Text(_erreur ?? 'Touchez Installer : le téléchargement se fait ici.',
+                          style: const TextStyle(color: Color(0xFFD6EDDD), fontSize: 12)),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               FilledButton(
-                onPressed: () => launchUrl(Uri.parse(info.lien), mode: LaunchMode.externalApplication),
+                onPressed: _progression != null ? null : () => _installer(info),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: vert,
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                 ),
-                child: const Text('Télécharger'),
+                child: Text(_progression != null ? 'En cours…' : 'Installer'),
               ),
             ],
           ),

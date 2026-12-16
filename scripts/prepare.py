@@ -92,7 +92,7 @@ man = APP / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
 m = man.read_text(encoding="utf-8")
 m = re.sub(r'android:label="[^"]*"', 'android:label="LFANEWS"', m, count=1)
 perms = ""
-for p in ("INTERNET", "POST_NOTIFICATIONS"):
+for p in ("INTERNET", "POST_NOTIFICATIONS", "REQUEST_INSTALL_PACKAGES"):
     if f"android.permission.{p}" not in m:
         perms += f'    <uses-permission android:name="android.permission.{p}"/>\n'
 m = m.replace("    <application", perms + "    <application", 1)

@@ -133,7 +133,9 @@ service cloud.firestore {
           && request.resource.data.auteurId == request.auth.uid
           && get(/databases/$(database)/documents/directs/$(id)).data.enCours == true;
         allow update: if estAdmin()
-          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          || (estEditeur() && resource.data.auteurId == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['texte', 'modifie']));
         allow delete: if estAdmin()
           || (estEditeur() && resource.data.auteurId == request.auth.uid);
       }

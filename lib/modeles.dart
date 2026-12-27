@@ -118,12 +118,14 @@ class Direct {
     this.vues = 0,
     this.youtube = '',
     this.auteurId = '',
+    this.reporter = '',
   });
 
   final String id;
   final String titre;
   final String youtube;
   final String auteurId;
+  final String reporter;
   final String equipeA;
   final String equipeB;
   final int scoreA;
@@ -150,12 +152,13 @@ class Direct {
       vues: n('vues'),
       youtube: (d['youtube'] ?? '').toString(),
       auteurId: (d['auteurId'] ?? '').toString(),
+      reporter: (d['reporter'] ?? '').toString(),
     );
   }
 }
 
 class MessageDirect {
-  MessageDirect(this.id, this.texte, this.photo, this.date, this.auteurId, this.auteurNom, [this.reactions = const {}]);
+  MessageDirect(this.id, this.texte, this.photo, this.date, this.auteurId, this.auteurNom, [this.reactions = const {}, this.modifie = false]);
   final String id;
   final String texte;
   final String photo;
@@ -163,6 +166,7 @@ class MessageDirect {
   final String auteurId;
   final String auteurNom;
   final Map<String, int> reactions;
+  final bool modifie;
 
   late final Uint8List? octets = photo.isEmpty ? null : base64Decode(photo);
 
@@ -177,6 +181,7 @@ class MessageDirect {
       (d['auteurId'] ?? '').toString(),
       (d['auteurNom'] ?? '').toString(),
       brut is Map ? brut.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? 0)) : const {},
+      d['modifie'] == true,
     );
   }
 }

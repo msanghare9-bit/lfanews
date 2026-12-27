@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../app.dart';
@@ -40,8 +41,14 @@ String? idYoutube(String lien) {
 /// Affiche d'abord la vignette : la vidéo ne se charge (et ne consomme des données)
 /// que lorsque le lecteur appuie sur lecture.
 class LecteurVideo extends StatefulWidget {
-  const LecteurVideo({super.key, required this.idVideo});
+  const LecteurVideo({super.key, required this.idVideo, this.surimpression, this.annonce});
   final String idVideo;
+
+  /// Petit élément posé en haut de la vidéo (par exemple le score d'un match).
+  final Widget? surimpression;
+
+  /// Message affiché en bas de la vidéo (par exemple une annonce du direct).
+  final Widget? annonce;
 
   @override
   State<LecteurVideo> createState() => _LecteurVideoState();
@@ -49,15 +56,54 @@ class LecteurVideo extends StatefulWidget {
 
 class _LecteurVideoState extends State<LecteurVideo> {
   YoutubePlayerController? _controleur;
+  bool _plein = false;
 
   void _lancer() {
     setState(() {
       _controleur = YoutubePlayerController.fromVideoId(
         videoId: widget.idVideo,
         autoPlay: true,
-        params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true),
+        params: const YoutubePlayerParams(showFullscreenButton: false, strictRelatedVideos: true),
       );
     });
+  }
+
+  /// Plein écran maison : la vidéo, le score et les annonces restent visibles.
+  Future<void> _pleinEcran() async {
+    final c = _controleur;
+    if (c == null) return;
+    setState(() => _plein = true);
+    await SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (!mounted) return;
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(child: AspectRatio(aspectRatio: 16 / 9, child: YoutubePlayer(controller: c, aspectRatio: 16 / 9))),
+            if (widget.surimpression != null)
+              Positioned(top: 14, left: 20, child: IgnorePointer(child: widget.surimpression!)),
+            if (widget.annonce != null)
+              Positioned(left: 40, right: 40, bottom: 56, child: IgnorePointer(child: widget.annonce!)),
+            Positioned(
+              top: 6,
+              right: 10,
+              child: IconButton(
+                tooltip: 'Quitter le plein écran',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.fullscreen_exit, color: Colors.white, size: 30),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ));
+    await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (mounted) setState(() => _plein = false);
   }
 
   @override
@@ -74,7 +120,27 @@ class _LecteurVideoState extends State<LecteurVideo> {
       child: AspectRatio(
         aspectRatio: 16 / 9,
         child: c != null
-            ? YoutubePlayer(controller: c, aspectRatio: 16 / 9)
+            ? (_plein
+                ? Container(color: Colors.black)
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      YoutubePlayer(controller: c, aspectRatio: 16 / 9),
+                      if (widget.surimpression != null)
+                        Positioned(top: 8, left: 8, child: IgnorePointer(child: widget.surimpression!)),
+                      if (widget.annonce != null)
+                        Positioned(left: 10, right: 10, bottom: 44, child: IgnorePointer(child: widget.annonce!)),
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: IconButton(
+                          tooltip: 'Plein écran',
+                          onPressed: _pleinEcran,
+                          icon: const Icon(Icons.fullscreen, color: Colors.white, size: 28),
+                        ),
+                      ),
+                    ],
+                  ))
             : GestureDetector(
                 onTap: _lancer,
                 child: Stack(
@@ -87,6 +153,7 @@ class _LecteurVideoState extends State<LecteurVideo> {
                       loadingBuilder: (context, child, p) => p == null ? child : Container(color: vertFonce),
                     ),
                     Container(color: const Color(0x33000000)),
+                    if (widget.surimpression != null) Positioned(top: 8, left: 8, child: widget.surimpression!),
                     Center(
                       child: Container(
                         width: 64,

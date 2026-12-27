@@ -119,7 +119,7 @@ class _PageDirectState extends State<PageDirect> {
                       );
                     },
                   ),
-                if (equipe) _Composer(editeur: ed, directId: d.id),
+                if (equipe) _Composer(editeur: ed, direct: d),
                 _Fil(directId: d.id, editeur: ed, match: d.estMatch),
                 if (articleId != null) Reactions(id: articleId!, equipe: ed != null),
               ],
@@ -309,9 +309,10 @@ class _Score extends StatelessWidget {
 }
 
 class _Composer extends StatefulWidget {
-  const _Composer({required this.editeur, required this.directId});
+  const _Composer({required this.editeur, required this.direct});
   final Editeur editeur;
-  final String directId;
+  final Direct direct;
+  String get directId => direct.id;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -341,6 +342,87 @@ class _ComposerState extends State<_Composer> {
     if (mounted) setState(() => _envoi = false);
   }
 
+  /// Publie tout de suite une phrase toute faite (un seul clic).
+  Future<void> _rapide(String phrase, {String? champScore}) async {
+    if (_envoi) return;
+    setState(() => _envoi = true);
+    try {
+      if (champScore != null) changerScore(widget.directId, champScore, 1);
+      await publierMessage(widget.editeur, widget.directId, phrase, null);
+    } catch (e) {
+      afficher('Échec de l’envoi : $e');
+    }
+    if (mounted) setState(() => _envoi = false);
+  }
+
+  Widget _puce(String libelle, String phrase, {String? champScore}) {
+    return ActionChip(
+      label: Text(libelle, style: const TextStyle(fontSize: 13)),
+      backgroundColor: Colors.white,
+      side: const BorderSide(color: bordureChamp),
+      onPressed: _envoi ? null : () => _rapide(phrase, champScore: champScore),
+    );
+  }
+
+  Widget _groupe(String nom, List<Widget> puces) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Text(nom, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: gris)),
+        ),
+        Wrap(spacing: 6, runSpacing: 0, children: puces),
+      ],
+    );
+  }
+
+  List<Widget> _phrasesRapides() {
+    final d = widget.direct;
+    final groupes = <Widget>[];
+    if (d.estMatch) {
+      final a = d.equipeA, b = d.equipeB;
+      String score(int sa, int sb) => '$a $sa – $sb $b';
+      groupes.add(_groupe('Le match', [
+        _puce('Coup d’envoi', 'Coup d’envoi ! $a – $b.'),
+        _puce('Mi-temps', 'Mi-temps : ${score(d.scoreA, d.scoreB)}'),
+        _puce('Reprise', 'C’est reparti pour la seconde période.'),
+        _puce('Temps additionnel', 'Du temps additionnel est annoncé.'),
+        _puce('Fin du match', 'Fin du match : ${score(d.scoreA, d.scoreB)}'),
+      ]));
+      groupes.add(_groupe('Buts', [
+        _puce('⚽ But $a', '⚽ BUT de $a ! ${score(d.scoreA + 1, d.scoreB)}', champScore: 'scoreA'),
+        _puce('⚽ But $b', '⚽ BUT de $b ! ${score(d.scoreA, d.scoreB + 1)}', champScore: 'scoreB'),
+        _puce('Penalty $a', 'Penalty pour $a !'),
+        _puce('Penalty $b', 'Penalty pour $b !'),
+      ]));
+      groupes.add(_groupe('Phases de jeu', [
+        _puce('Occasion $a', 'Belle occasion pour $a, mais le ballon passe à côté.'),
+        _puce('Occasion $b', 'Belle occasion pour $b, mais le ballon passe à côté.'),
+        _puce('Arrêt du gardien', 'Superbe arrêt du gardien !'),
+        _puce('Corner', 'Corner.'),
+        _puce('Faute', 'Faute sifflée par l’arbitre.'),
+        _puce('🟨 Jaune', '🟨 Carton jaune.'),
+        _puce('🟥 Rouge', '🟥 Carton rouge !'),
+        _puce('Remplacement', 'Remplacement.'),
+        _puce('Blessure', 'Le jeu est arrêté : un joueur est à terre.'),
+      ]));
+    }
+    groupes.add(_groupe('Déroulement', [
+      _puce('Début du direct', 'Nous sommes en direct. Restez avec nous !'),
+      _puce('Les invités arrivent', 'Les invités et le public prennent place.'),
+      _puce('C’est parti', 'C’est parti, la cérémonie commence.'),
+      _puce('Prise de parole', 'Prise de parole.'),
+      _puce('Applaudissements', 'Applaudissements dans la salle.'),
+      _puce('Remise des prix', 'C’est le moment de la remise des récompenses.'),
+      _puce('Photo de groupe', 'Place à la photo de groupe.'),
+      _puce('Pause', 'Petite pause, nous revenons dans un instant.'),
+      _puce('On reprend', 'Nous reprenons.'),
+      _puce('Fin', 'Fin de l’événement. Merci d’avoir suivi ce direct !'),
+    ]));
+    return groupes;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -350,6 +432,18 @@ class _ComposerState extends State<_Composer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              initiallyExpanded: true,
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              title: const Text('Phrases rapides : un clic et c’est publié',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+              children: _phrasesRapides(),
+            ),
+          ),
+          const SizedBox(height: 6),
           TextField(
             controller: _texte,
             minLines: 2,
